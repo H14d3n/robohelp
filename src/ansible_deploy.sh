@@ -2,7 +2,10 @@
 ansible_deploy() {
     check_installed "ansible" ||  { echo; echo -e "${RED}❌ Ansible is not installed. Install with robohelp -pi ansible-core. Or via pip install ansible${NC}"; echo; exit 1; }
 
-    if ! check_dialog; then
+    if [ $# -gt 0 ]; then
+        # Direct run with parameters: skip the menu
+        option="direct"
+    elif ! check_dialog; then
         # Fallback to old menu
         echo
         write_header " Welcome to the AFM - Ansible Fast Management"
@@ -109,8 +112,8 @@ ansible_deploy() {
         fi
     }
 
-    run_playbook() {
-        if command -v dialog &>/dev/null; then
+    parse_options() {
+	    if command -v dialog &>/dev/null; then
             # Build dialog menu items
             menu_items=()
             loop=0
@@ -129,17 +132,17 @@ ansible_deploy() {
             
             dialog_exit=$?
             clear -x
-            [ $dialog_exit -ne 0 ] && return 0
+            [ $dialog_exit -ne 0 ] && return 1
 
             # Ask for additional flags
             additional_flags=$(dialog --backtitle "RoboHelp v$VERSION" \
                 --title "Additional Flags" \
                 --inputbox "Enter additional flags (e.g. remove) or leave empty:" 10 60 \
                 2>&1 >/dev/tty)
-            
+
             dialog_exit=$?
             clear -x
-            [ $dialog_exit -ne 0 ] && return 0
+            [ $dialog_exit -ne 0 ] && return 1
                 
         else
             echo -e "${CYAN} Which playbook would you like to run? [e.g. 1 remove]${NC}"
@@ -185,14 +188,16 @@ ansible_deploy() {
             esac
         fi
 
-        playbook="$(basename "${playbooks[$selected_index]}")"
+        playbook="${playbooks[$selected_index]}"
         extra_vars=()
 
         # Only set extra_vars if flags are non-empty
         if [ -n "$additional_flags" ];  then
             extra_vars=(--extra-vars "action=$additional_flags")
         fi
+    }
 
+    run_playbook() {
         echo -e "${CYAN}🚀 Running playbook: $playbook${NC}"
         echo -e "${CYAN}🚩 Flags: ${vault_flag} ${extra_vars[*]}${NC}"
         echo
@@ -213,9 +218,50 @@ ansible_deploy() {
             return 1
         fi
 
-        if [ "$1" = "run" ]; then
-            run_playbook
+        parse_options || return 1
+        run_playbook
+    }
+
+    # Direct run: robohelp -A <playbook> [flags] [vault yes|no]
+    direct_run() {
+        local target="$1"
+        local flags="$2"
+        local vault="${3:-no}"
+
+        # Accept a path, or a file name searched below the current directory
+        if [ -f "$target" ]; then
+            playbooks=("$target")
+        else
+            mapfile -t playbooks < <(find . -type f \( -name "$target" -o -name "$target.yml" -o -name "$target.yaml" \))
         fi
+
+        if [ ${#playbooks[@]} -eq 0 ]; then
+            echo -e "${RED}🛑 Playbook '$target' not found.${NC}"
+            return 1
+        elif [ ${#playbooks[@]} -gt 1 ]; then
+            echo -e "${RED}🛑 Playbook '$target' is ambiguous, use a path:${NC}"
+            printf '  %s\n' "${playbooks[@]}"
+            return 1
+        fi
+
+        selected_index=0
+        playbook="${playbooks[0]}"
+
+        extra_vars=()
+        if [ -n "$flags" ] && [ "$flags" != "-" ]; then
+            extra_vars=(--extra-vars "action=$flags")
+        fi
+
+        case "${vault,,}" in
+            yes|y) vault_flag="--ask-vault-pass" ;;
+            no|n)  vault_flag="--ask-become-pass" ;;
+            *)
+                echo -e "${RED}Invalid vault value '$vault' - use yes or no${NC}"
+                return 1
+                ;;
+        esac
+
+        run_playbook
     }
 
     live_fire() {
@@ -281,35 +327,40 @@ ansible_deploy() {
         esac
     }
 
+    if [ "$option" = "direct" ]; then
+        direct_run "$@"
+        return $?
+    fi
+
     if printf -- '%d' "${option}" > /dev/null 2>&1; then
 	    case "${option}" in
 	        1)
-	    	    playbook_actions "run"
+	    	    playbook_actions
 	    	    ;;
 	        2)
 	    	    run_ping
 	    	    ;;
 	        3)
 	    	    live_fire
-                ;;
+	            ;;
 	        4)
-    	        view_inventory
+    		    view_inventory
 	            ;;
 	        5)
-                log_file="$HOME/.log/afmrun.log"
+                    log_file="$HOME/.log/afmrun.log"
 
 	    	    if [ -f "$log_file" ]; then
 	    	        echo
 	    	        echo -e "${YELLOW}📄 Showing Ansible log: $log_file.${NC}"
 	    	        echo
 	    	        tail -n 50 "$log_file"
-                else
-                    echo -e "${RED}🛑 No Ansible log found at $log_file.${NC}"
-                fi
-                ;;
+                    else
+                        echo -e "${RED}🛑 No Ansible log found at $log_file.${NC}"
+                    fi
+                    ;;
 	        6)
 	    	    exit 0
-                ;;
+                    ;;
 	        *)
 	    	    echo "Unsupported option"
 	    	    ;;
