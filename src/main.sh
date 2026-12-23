@@ -73,9 +73,6 @@ main() {
     det_release
     echo
 
-    # Check for updates (pass all arguments to handle re-execution)
-    check_and_update "$@"
-
     # Parse command-line flags
     case "$1" in
         "")
@@ -164,7 +161,10 @@ main() {
             troubleshooting_wizard
             ;;
         -A|--ansible)
-            ansible_deploy
+            # Direct run: robohelp -A <playbook> [flags] [vault yes|no]
+            # Without arguments the interactive AFM menu is shown.
+            shift
+            ansible_deploy "$@"
             ;;
         -h|--help)
 	        echo
@@ -174,6 +174,7 @@ main() {
 	        echo "  	robohelp				Launch RoboHelp Main Menu"
 	        echo "  	-pm,	--package-management		Interactive package management menu"
 	        echo "  	-A,	--ansible			Ansible Fast Management (AFM)"
+	        echo "  	-A,	--ansible <playbook> [flags] [vault]	Run playbook directly (flags: '-' for none, vault: yes|no, default no)"
 	        echo
 	        echo -e "${CYAN}📦 Package Management (Quick Commands):${NC}"
 	        echo "  	-pud,	--p-update			Update Package Repositories [1]"
