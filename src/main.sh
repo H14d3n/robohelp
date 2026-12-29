@@ -84,18 +84,22 @@ main() {
         	;;
         -pud|--p-update)
             require_root
+            parse_pkg_args "$@"
             package_update
             ;;
         -pur|--p-upgrade)
             require_root
+            parse_pkg_args "$@"
             package_upgrade
             ;;
         -arm|--p-autoremove)
             require_root
+            parse_pkg_args "$@"
             package_autorm
             ;;
         -acl|--p-autoclean)
             require_root
+            parse_pkg_args "$@"
             package_autocls
             ;;
         -fu|--full-upgrade)
@@ -119,8 +123,9 @@ main() {
             ;;
         -pi|--p-install|-prm|--p-remove|-pp|--p-purge|-ps|--p-search)
             action="$1"
-            shift
-            if [ $# -eq 0 ]; then
+            parse_pkg_args "$@"
+
+            if [ ${#pkg_args[@]} -eq 0 ]; then
                 case "$action" in
                     -pi|--p-install) human_action="install" ;;
                     -prm|--p-remove) human_action="remove" ;;
@@ -139,7 +144,7 @@ main() {
                     ;;
             esac
 
-            for arg in "$@"; do
+            for arg in "${pkg_args[@]}"; do
                 case "$action" in
                     -pi|--p-install) package_install "$arg" ;;
                     -prm|--p-remove) package_remove "$arg" ;;
@@ -181,12 +186,14 @@ main() {
 	        echo "  	-pur,	--p-upgrade			Upgrade installed packages [1]"
 	        echo "  	-arm,	--p-autoremove			Remove unnecessary packages [1]"
 	        echo "  	-acl,	--p-autoclean			Clean up local repository [1]"
-	        echo "  	-fu,	--full-upgrade			Run full system upgrade with options [1]"
+	        echo "  	-fu,	--full-upgrade			Run full system upgrade, including yay and flatpak [1]"
 	        echo "  	-dur,	--dist-upgrade			Run distribution upgrade"
 	        echo "  	-pi,	--p-install <name>		Install package(s)"
 	        echo "  	-ps,	--p-search <name>		Search package(s)"
 	        echo "  	-prm,	--p-remove <name>		Remove package(s)"
 	        echo "  	-pp,	--p-purge <name>		Purge package(s) with dependencies"
+	        echo "  	-m,	--manager <manager>		Use with -pud/-pur/-arm/-acl/-pi/-ps/-prm/-pp: yay, flatpak or system"
+	        echo "  						(default: system; also used if <manager> is not found, except for -arm/-acl/-prm/-pp)"
 	        echo
 	        echo -e "${CYAN}⚙️ System Tools ${NC}"
 	        echo "  	-ssh,	--ssh-settings	[search]	SSH configuration menu, or reconnect to a previously used host matching [search]"
