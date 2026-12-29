@@ -43,12 +43,13 @@ Run `robohelp` without arguments to launch the interactive main menu, or use com
   -pur, --p-upgrade             Upgrade installed packages [1]
   -arm, --p-autoremove          Remove unnecessary packages [1]
   -acl, --p-autoclean           Clean up local repository [1]
-  -fu,  --full-upgrade          Run full system upgrade with options [1]
+  -fu,  --full-upgrade          Run full system upgrade, including yay and flatpak [1]
   -dur, --dist-upgrade          Run distribution upgrade
   -pi,  --p-install <name>      Install package(s)
   -ps,  --p-search <name>       Search package(s)
   -prm, --p-remove <name>       Remove package(s)
   -pp,  --p-purge <name>        Purge package(s) with dependencies
+  -m,   --manager <manager>     Use with -pud/-pur/-arm/-acl/-pi/-ps/-prm/-pp: yay, flatpak or system
 
 ⚙️  System Tools (Quick Commands):
   -ssh, --ssh-settings [search] SSH configuration menu, or reconnect to a previously used host matching [search]
@@ -60,6 +61,22 @@ Run `robohelp` without arguments to launch the interactive main menu, or use com
 ℹ️  Information:
   -h,   --help                  Show this help message
 ```
+
+### Additional package managers
+
+Besides the system package manager, RoboHelp supports `flatpak` (all distributions) and `yay` (Arch/Manjaro) if they are installed:
+
+```bash
+robohelp -pi -m flatpak org.gimp.GIMP   # use flatpak
+robohelp -pi htop                       # use the system package manager
+robohelp -pur -m flatpak                # upgrade flatpak packages only
+robohelp -fu                            # upgrade everything, including flatpak and yay packages
+```
+
+- Without `-m`, the system package manager is always used. It is also used if the given manager is not found, except for `-arm`, `-acl`, `-prm` and `-pp`: these stop with an error so nothing unintended is removed.
+- `-m` works with `-pi`, `-ps`, `-prm`, `-pp`, `-pud`, `-pur`, `-arm` and `-acl` (`flatpak` has no cache, so `-acl -m flatpak` is not supported).
+- `-pur -m yay` only upgrades AUR packages; `-pur` covers the rest.
+- The interactive menu (`-pm`) lets you choose the manager for all of these actions.
 
 ## 🤖 What is AFM (Ansible Fast Management)?
 

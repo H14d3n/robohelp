@@ -43,7 +43,7 @@ bb8='⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
   ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠙⠛⠛⠛⠛⠛⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀'
 
 # Variable Declaration
-VERSION="4.1.0"
+VERSION="4.2.0"
 timestamp=$(date "+%Y-%m-%d %H:%M:%S")
 
 install_cmd=""
@@ -58,6 +58,9 @@ search_cmd=""
 check_broken_cmd=""
 check_security_cmd=""
 dialog_install_asked=0
+additional_pkg_managers=("flatpak") # Candidates; det_release adds distro-specific ones
+available_pkg_managers=()           # Candidates that are actually installed
+pkg_manager=""                      # Selected additional manager, empty = system default
 
 # Colors
 RED='\033[1;31m'

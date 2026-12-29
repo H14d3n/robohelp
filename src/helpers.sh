@@ -117,6 +117,7 @@ det_release() {
 	    service_status_cmd="systemctl status"
 	    service_enable_cmd="sudo systemctl enable"
 	    service_disable_cmd="sudo systemctl disable"
+	    additional_pkg_managers+=("yay")
 	    ;;
 	opensuse*|sles)
 	    update_cmd="sudo zypper refresh"
